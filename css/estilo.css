@@ -1,0 +1,629 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, sans-serif;
+}
+
+/* O mapa cobre a janela; caixa lateral e seletor ficam por cima dele. */
+#mapa {
+  position: absolute;
+  inset: 0;
+}
+
+/* --caixa-largura-referencia e --caixa-folga são publicadas por js/main.js a
+   partir de js/config.js; aqui só se consomem. */
+.caixa-lateral {
+  position: absolute;
+  z-index: 1;
+  top: var(--caixa-folga);
+  left: var(--caixa-folga);
+  bottom: var(--caixa-folga);
+  width: min(var(--caixa-largura-referencia), 40vw);
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  /* Conteúdo mais alto que a caixa rola dentro dela, sem barra na página. */
+  overflow-y: auto;
+}
+
+/* O canto esquerdo é da caixa lateral; o seletor usa o canto superior direito
+   com a mesma folga. */
+.seletor-base {
+  position: absolute;
+  z-index: 1;
+  top: var(--caixa-folga);
+  right: var(--caixa-folga);
+  display: flex;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  overflow: hidden;
+}
+
+.seletor-base button {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.seletor-base button[aria-pressed="true"] {
+  background: #1f6feb;
+  color: #fff;
+}
+
+/* Mensagens de falha e indicador de carregamento ficam no topo central, entre
+   a caixa lateral e o seletor de base. */
+.mensagens {
+  position: absolute;
+  z-index: 2;
+  top: var(--caixa-folga);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, 30vw);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.mensagens p {
+  margin: 0;
+  padding: 8px 12px;
+  background: #fff4e5;
+  border-left: 4px solid #d97706;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font-size: 0.9rem;
+  pointer-events: auto;
+}
+
+.carregando {
+  position: absolute;
+  z-index: 2;
+  bottom: var(--caixa-folga);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+}
+
+/* Sticky mantém a rolagem na própria caixa (design, decisão 14) e deixa o campo
+   sempre visível acima da árvore. */
+.campo-de-busca {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  font: inherit;
+  border: 0;
+  border-bottom: 1px solid #ddd;
+}
+
+/* Botões e busca formam um só cabeçalho fixo, com a busca logo acima da árvore: os botões agem sobre a seleção,
+   não sobre o filtro, e precisam ficar visíveis com o filtro ativo. */
+.cabecalho-da-arvore {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+}
+
+.cabecalho-da-arvore .campo-de-busca {
+  position: static;
+  border-bottom: 0;
+}
+
+.botoes-de-selecao {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.botoes-de-selecao button {
+  flex: 1;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.botoes-de-selecao button:disabled {
+  cursor: not-allowed;
+}
+
+.caixa-todas-as-linhas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linha-do-no {
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+}
+
+.linha-do-no .no {
+  flex: 1;
+  width: auto;
+  padding-left: 4px;
+}
+
+.arvore, .arvore ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.arvore ul {
+  padding-left: 14px;
+}
+
+.no {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.no::before {
+  content: "▸ ";
+}
+
+.no[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+
+.feature {
+  padding: 3px 10px 3px 26px;
+  font-size: 0.9rem;
+}
+
+.feature label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.amostra {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgb(0 0 0 / 40%);
+  border-radius: 2px;
+}
+
+.sem-resultado {
+  margin: 0;
+  padding: 10px;
+}
+
+/* Datas de atualização: controle no canto inferior direito, acima da
+   atribuição; não alcança a caixa lateral nem o seletor de base. */
+.bloco-das-datas {
+  padding: 4px 8px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font-size: 0.8rem;
+}
+
+.bloco-das-datas p {
+  margin: 2px 0;
+}
+
+/* Popup do clique: lista longa rola dentro dele, sem limite de itens. */
+.maplibregl-popup-content {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.popup-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px 0 0;
+}
+
+.popup-lista li {
+  display: flex;
+  gap: 10px;
+  padding: 3px 0;
+  white-space: nowrap;
+}
+
+.popup-nome {
+  font-weight: 600;
+}
+
+.popup-grupo {
+  color: #555;
+}
+
+.popup-extensao {
+  color: #555;
+}
+
+/* Contêiner dos botões de busca: à direita da caixa lateral, à mesma distância do
+   topo, e acima de .mensagens para continuar acessível com uma mensagem na tela. */
+.botoes-de-busca {
+  position: absolute;
+  z-index: 3;
+  top: var(--caixa-folga);
+  left: calc(var(--caixa-folga) + min(var(--caixa-largura-referencia), 40vw) + var(--caixa-folga));
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* Busca por área. */
+.busca-por-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.busca-por-area > button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font: inherit;
+  cursor: pointer;
+}
+
+.busca-por-area > button[aria-pressed="true"] {
+  background: #1f6feb;
+  color: #fff;
+}
+
+/* O controle do raio expande abaixo do botão. */
+.controle-do-raio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-height: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  opacity: 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  transition: max-height 0.2s ease, padding 0.2s ease, opacity 0.2s ease;
+}
+
+.controle-do-raio[data-aberto="true"] {
+  max-height: 48px;
+  padding: 8px 10px;
+  opacity: 1;
+}
+
+.controle-do-raio input {
+  width: 160px;
+}
+
+.controle-do-raio output {
+  min-width: 4.5em;
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.caixa-da-busca {
+  position: absolute;
+  z-index: 1;
+  width: min(var(--caixa-largura-referencia), 40vw);
+  max-height: calc(100% - 2 * var(--caixa-folga));
+  box-sizing: border-box;
+  padding: 10px;
+  overflow-y: auto;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font-size: 0.9rem;
+}
+
+.caixa-da-busca[hidden] {
+  display: none;
+}
+
+/* Resultado preso à direita; a busca define o topo e a altura máxima. */
+.caixa-da-busca[data-modo="fixa"] {
+  right: var(--caixa-folga);
+}
+
+.caixa-da-busca p {
+  margin: 0;
+}
+
+.caixa-da-busca .resultado-do-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.caixa-da-busca .resultado-do-raio {
+  margin: 6px 0;
+  color: #555;
+}
+
+.caixa-da-busca h3 {
+  margin: 8px 0 2px;
+  font-size: 0.9rem;
+}
+
+.caixa-da-busca ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caixa-da-busca li {
+  display: flex;
+  gap: 8px;
+}
+
+.caixa-da-busca .codigo-do-itinerario {
+  flex: none;
+  min-width: 3em;
+  font-weight: 600;
+}
+
+/* Cruz e seta: elementos de Marker; o gesto é tratado por eventos de ponteiro. */
+.alca-da-busca {
+  touch-action: none;
+}
+
+/* Com a captura do ponteiro, o cursor do elemento vale também durante o arrasto. */
+.alca-da-busca-cruz {
+  cursor: move;
+}
+
+.alca-da-busca-seta {
+  cursor: ew-resize;
+}
+
+/* Busca por polígono. O botão repete o do círculo. */
+.botao-do-poligono {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font: inherit;
+  cursor: pointer;
+}
+
+.botao-do-poligono[aria-pressed="true"] {
+  background: #1f6feb;
+  color: #fff;
+}
+
+.caixa-da-busca-por-poligono {
+  position: absolute;
+  z-index: 1;
+  width: min(var(--caixa-largura-referencia), 40vw);
+  max-height: calc(100% - 2 * var(--caixa-folga));
+  box-sizing: border-box;
+  padding: 10px;
+  overflow-y: auto;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font-size: 0.9rem;
+}
+
+.caixa-da-busca-por-poligono[hidden] {
+  display: none;
+}
+
+/* Caixa de resultado presa à direita, abaixo do seletor de base; a busca
+   define o topo e a altura máxima pela medida dele e do bloco de datas. */
+.caixa-da-busca-por-poligono[data-modo="fixa"] {
+  right: var(--caixa-folga);
+}
+
+.caixa-da-busca-por-poligono p {
+  margin: 0;
+}
+
+.caixa-da-busca-por-poligono .botoes-da-caixa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.caixa-da-busca-por-poligono .mensagem-da-caixa:not(:first-child) {
+  margin-top: 6px;
+}
+
+/* Linha invertida: os botões vêm antes no DOM, e é a contagem que desce
+   quando falta espaço. */
+.caixa-da-busca-por-poligono .linha-do-topo {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.caixa-da-busca-por-poligono .resultado-do-topo {
+  font-weight: 600;
+}
+
+.caixa-da-busca-por-poligono h3 {
+  margin: 8px 0 2px;
+  font-size: 0.9rem;
+}
+
+.caixa-da-busca-por-poligono ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caixa-da-busca-por-poligono li {
+  display: flex;
+  gap: 8px;
+}
+
+.caixa-da-busca-por-poligono .codigo-do-itinerario {
+  flex: none;
+  min-width: 3em;
+  font-weight: 600;
+}
+
+/* Vértices e marcadores do editor: elementos de Marker; o gesto é tratado por
+   eventos de ponteiro. O tamanho e as cores vêm da configuração, por estilo em
+   linha. */
+.vertice-do-poligono,
+.marcador-de-meio-do-poligono {
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 2px rgb(0 0 0 / 50%);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.marcador-de-meio-do-poligono {
+  opacity: 0.8;
+}
+
+/* Com a captura do ponteiro, o cursor do elemento vale também durante o arrasto. */
+.vertice-do-poligono[data-arrastando="true"],
+.marcador-de-meio-do-poligono[data-arrastando="true"] {
+  cursor: grabbing;
+}
+
+/* Busca de itinerários em duas regiões. O botão repete o do polígono. */
+.botao-das-duas-regioes {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font: inherit;
+  cursor: pointer;
+}
+
+.botao-das-duas-regioes[aria-pressed="true"] {
+  background: #1f6feb;
+  color: #fff;
+}
+
+/* Caixa de desenho (abaixo do botão), caixa fixa (resultado, presa à direita) e
+   caixa ao lado de A: a mesma caixa, em três modos. */
+.caixa-das-duas-regioes {
+  position: absolute;
+  z-index: 1;
+  width: min(var(--caixa-largura-referencia), 40vw);
+  max-height: calc(100% - 2 * var(--caixa-folga));
+  box-sizing: border-box;
+  padding: 10px;
+  overflow-y: auto;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  font-size: 0.9rem;
+}
+
+.caixa-das-duas-regioes[hidden] {
+  display: none;
+}
+
+/* O topo e a altura máxima da caixa fixa vêm da medida do seletor de base e do
+   bloco de datas, calculada pela busca. */
+.caixa-das-duas-regioes[data-modo="fixa"] {
+  right: var(--caixa-folga);
+}
+
+.caixa-das-duas-regioes p {
+  margin: 0;
+}
+
+.caixa-das-duas-regioes .botoes-da-caixa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.caixa-das-duas-regioes .mensagem-da-caixa:not(:first-child) {
+  margin-top: 6px;
+}
+
+.caixa-das-duas-regioes .resultado-do-topo {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.caixa-das-duas-regioes h3 {
+  margin: 8px 0 4px;
+  font-size: 0.9rem;
+}
+
+.caixa-das-duas-regioes ul {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caixa-das-duas-regioes li {
+  display: flex;
+  gap: 8px;
+}
+
+.caixa-das-duas-regioes .codigo-do-itinerario {
+  flex: none;
+  min-width: 3em;
+  font-weight: 600;
+}
+
+/* Retângulos da lista do resultado: todos iguais e neutros, no estilo dos
+   botões da aplicação; só o destacado muda. */
+.retangulo-do-itinerario {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.retangulo-do-itinerario[aria-pressed="true"] {
+  border-color: #111;
+  background: #e8e8e8;
+}
+
+/* Na lista do pré-resultado o retângulo só informa: não é clicável. */
+.retangulo-informativo {
+  cursor: default;
+}
